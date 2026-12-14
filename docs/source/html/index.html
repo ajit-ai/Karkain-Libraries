@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Karkain Specialized Libraries — HTML convention example</title>
+  <style>
+    body { font-family: system-ui, sans-serif; line-height: 1.6; margin: 2rem auto; max-width: 46rem; padding: 0 1rem; }
+    header, section, footer { margin-bottom: 1.5rem; }
+    h1 { font-size: 1.8rem; }
+    h2 { font-size: 1.3rem; }
+    code { background: #f2f2f2; padding: 0.1rem 0.3rem; }
+    nav a { margin-right: 1rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Karkain Specialized Libraries</h1>
+    <p>Standalone HTML documentation convention example. Foundation Phase 01 — architecture and audit only.</p>
+    <nav aria-label="Documentation links">
+      <a href="../../../README.md">Introduction</a>
+      <a href="../../../LIBRARY_CATALOG.md">Catalog</a>
+      <a href="../../../PACKAGE_STANDARD.md">Package standard</a>
+      <a href="../index.rst">RST index</a>
+    </nav>
+  </header>
+
+  <main>
+    <section>
+      <h2>Scope</h2>
+      <p>
+        This page demonstrates the HTML convention: semantic elements, a single
+        top-level heading, local inline styles, no CDN assets and no build step.
+        It is documentation, not a generated artifact.
+      </p>
+    </section>
+
+    <section>
+      <h2>Status vocabulary</h2>
+      <p>
+        Claims use four shared labels: <code>Verified</code>,
+        <code>Partial</code>, <code>Planned</code> and <code>Absent</code>.
+        Details are in the <a href="../../AUDIT-EVIDENCE.md">audit evidence index</a>.
+      </p>
+    </section>
+
+    <section>
+      <h2>Package layout (proposed)</h2>
+      <pre><code>packages/&lt;library-name&gt;/
+  src/        # .kark implementation
+  tests/      # tests calling real source
+  examples/   # executable examples
+  docs/       # Markdown, RST and HTML</code></pre>
+      <p>
+        No <code>packages/</code> directory is created in this phase.
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <p>See <a href="../../README.md">documentation conventions</a> for authoring rules.</p>
+  </footer>
+</body>
+</html>
