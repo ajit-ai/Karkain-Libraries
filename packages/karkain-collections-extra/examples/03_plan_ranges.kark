@@ -1,0 +1,18 @@
+// Example 3: manage non-overlapping plan tiers with an interval map.
+// Run with collections_extra.kark beside this file.
+import collections_extra
+
+func main() {
+    let tiers = ce_interval_new()
+    tiers = ce_value(ce_interval_set(tiers, 0, 9, "free"))
+    tiers = ce_value(ce_interval_set(tiers, 20, 99, "pro"))
+    tiers = ce_value(ce_interval_set(tiers, 110, 999, "team"))
+    println(ce_interval_describe(tiers))
+
+    let plan = ce_interval_get(tiers, 42)
+    println("plan=" + ce_value(plan))
+
+    tiers = ce_value(ce_interval_remove(tiers, 25, 30))
+    println(ce_interval_describe(tiers))
+    println("OK")
+}

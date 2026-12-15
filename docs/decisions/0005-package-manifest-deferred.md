@@ -1,6 +1,6 @@
 # ADR-0005: Package manifest and workspace decisions deferred
 
-- **Status:** Open
+- **Status:** Superseded in part by [ADR-0007](0007-no-package-manifest-for-first-implementation.md) (items 1–2); items 3–4 remain open
 - **Date:** 2026-12-14
 
 ## Context
@@ -25,8 +25,10 @@ The following remain unresolved:
 3. the minimum compiler baseline for packages;
 4. the distribution channel.
 
-Resolve items 1–2 in the first implementation PR and record the outcome by
-superseding this ADR with a new decision; do not silently edit this record.
+Items 1–2 were resolved in Phase 02 by
+[ADR-0007](0007-no-package-manifest-for-first-implementation.md): no per-package
+manifest and no aggregator manifest for the first implementation. Items 3–4
+remain open.
 
 ## Consequences
 

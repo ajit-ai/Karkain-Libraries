@@ -1,0 +1,23 @@
+// Example 1: group workers with union-find, then drain a priority heap.
+// Run with collections_extra.kark beside this file.
+import collections_extra
+
+func main() {
+    let groups = ce_value(ce_uf_new(5))
+    groups = ce_value(ce_uf_union(groups, 0, 1))
+    groups = ce_value(ce_uf_union(groups, 3, 4))
+    println("components=" + str(ce_uf_count(groups)))
+
+    let queue = ce_heap_new()
+    queue = ce_heap_push(queue, 4)
+    queue = ce_heap_push(queue, 1)
+    queue = ce_heap_push(queue, 3)
+    let first = ce_heap_pop(queue)
+    println("first=" + str(ce_value(first)))
+    queue = ce_extra(first)
+    let second = ce_heap_pop(queue)
+    println("second=" + str(ce_value(second)))
+    queue = ce_extra(second)
+    println("remaining=" + str(ce_heap_size(queue)))
+    println("OK")
+}

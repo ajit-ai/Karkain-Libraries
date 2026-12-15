@@ -1,0 +1,557 @@
+// karkain-collections-extra - advanced collection structures for Karkain.
+//
+// Compiler baseline: Karkain v1.2.0 (Stable Build), verified with the
+// installed Windows/amd64 toolchain. Language subset: public/private funcs,
+// untyped parameters, let, while, if/else, arrays (including nested arrays),
+// strings, integer arithmetic, comparison and the documented builtins
+// len/push/str/contains/substr/assert/assert_eq.
+//
+// No structs, maps, shell calls, host file I/O or external modules are used.
+// Arrays have value semantics: every mutating function returns the updated
+// value and never modifies its input.
+//
+// Error convention: every fallible API returns a result array.
+//   [1, value, ...]  success
+//   [0, message, ...] failure
+// Helpers: ce_ok, ce_value, ce_extra, ce_error_message.
+//
+// Scope boundary: this library does NOT reimplement std.collections array
+// helpers, std.generics stack/queue/deque/set, or Karkain example algorithms.
+
+// ---------------------------------------------------------------------------
+// Result helpers
+// ---------------------------------------------------------------------------
+
+// ce_result builds a two-element result.
+public func ce_result(status, value) {
+    let r = []
+    r = push(r, status)
+    r = push(r, value)
+    return r
+}
+
+// ce_result3 builds a three-element result.
+public func ce_result3(status, value, extra) {
+    let r = ce_result(status, value)
+    r = push(r, extra)
+    return r
+}
+
+// ce_ok returns 1 for success and 0 for failure.
+public func ce_ok(result) {
+    return result[0]
+}
+
+// ce_value returns the value (or error message) of a result.
+public func ce_value(result) {
+    return result[1]
+}
+
+// ce_extra returns the third element of a three-element result.
+public func ce_extra(result) {
+    return result[2]
+}
+
+// ce_error_message returns the message of a failed result.
+public func ce_error_message(result) {
+    if (ce_ok(result) == 0) {
+        return ce_value(result)
+    }
+    return "not an error"
+}
+
+// ---------------------------------------------------------------------------
+// Binary min-heap - representation: flat int array, parent = (i - 1) / 2
+// ---------------------------------------------------------------------------
+
+public func ce_heap_new() {
+    return []
+}
+
+public func ce_heap_size(heap) {
+    return len(heap)
+}
+
+public func ce_heap_is_empty(heap) {
+    if (len(heap) == 0) { return 1 }
+    return 0
+}
+
+// ce_heap_sift_up restores the heap property upward from index i.
+func ce_heap_sift_up(heap, i) {
+    let k = i
+    while (k > 0) {
+        let parent = (k - 1) / 2
+        if (heap[parent] <= heap[k]) { return heap }
+        let temp = heap[parent]
+        heap[parent] = heap[k]
+        heap[k] = temp
+        k = parent
+    }
+    return heap
+}
+
+// ce_heap_sift_down restores the heap property downward from index i.
+func ce_heap_sift_down(heap, i) {
+    let n = len(heap)
+    let k = i
+    while (1 == 1) {
+        let left = k * 2 + 1
+        if (left >= n) { return heap }
+        let smallest = left
+        let right = left + 1
+        if (right < n) {
+            if (heap[right] < heap[left]) { smallest = right }
+        }
+        if (heap[k] <= heap[smallest]) { return heap }
+        let temp = heap[k]
+        heap[k] = heap[smallest]
+        heap[smallest] = temp
+        k = smallest
+    }
+    return heap
+}
+
+// ce_heap_push returns a new heap with value inserted.
+public func ce_heap_push(heap, value) {
+    let out = heap
+    out = push(out, value)
+    return ce_heap_sift_up(out, len(out) - 1)
+}
+
+// ce_heap_peek -> [1, minimum] or [0, "empty heap"].
+public func ce_heap_peek(heap) {
+    if (len(heap) == 0) { return ce_result(0, "empty heap") }
+    return ce_result(1, heap[0])
+}
+
+// ce_heap_pop -> [1, minimum, new heap] or [0, "empty heap", original heap].
+public func ce_heap_pop(heap) {
+    let n = len(heap)
+    if (n == 0) { return ce_result3(0, "empty heap", heap) }
+    let minimum = heap[0]
+    if (n == 1) { return ce_result3(1, minimum, []) }
+    let last = heap[n - 1]
+    let out = []
+    let i = 0
+    while (i < n - 1) {
+        out = push(out, heap[i])
+        i = i + 1
+    }
+    out[0] = last
+    out = ce_heap_sift_down(out, 0)
+    return ce_result3(1, minimum, out)
+}
+
+// ce_heap_from_array builds a heap by repeated insertion.
+public func ce_heap_from_array(values) {
+    let heap = []
+    let i = 0
+    while (i < len(values)) {
+        heap = ce_heap_push(heap, values[i])
+        i = i + 1
+    }
+    return heap
+}
+
+// ce_heap_to_sorted drains a copy of the heap into ascending order.
+// This is a heap operation, not a replacement for a general sort API.
+public func ce_heap_to_sorted(heap) {
+    let work = heap
+    let out = []
+    while (ce_heap_is_empty(work) == 0) {
+        let popped = ce_heap_pop(work)
+        out = push(out, ce_value(popped))
+        work = ce_extra(popped)
+    }
+    return out
+}
+
+// ---------------------------------------------------------------------------
+// Union-find - parent array; root has a negative value equal to -size
+// ---------------------------------------------------------------------------
+
+// ce_uf_new(n) -> [1, structure] or [0, "negative element count"].
+public func ce_uf_new(n) {
+    if (n < 0) { return ce_result(0, "negative element count") }
+    let parent = []
+    let i = 0
+    while (i < n) {
+        parent = push(parent, 0 - 1)
+        i = i + 1
+    }
+    return ce_result(1, parent)
+}
+
+public func ce_uf_size(uf) {
+    return len(uf)
+}
+
+// ce_uf_count returns the number of disjoint components.
+public func ce_uf_count(uf) {
+    let count = 0
+    let i = 0
+    while (i < len(uf)) {
+        if (uf[i] < 0) { count = count + 1 }
+        i = i + 1
+    }
+    return count
+}
+
+// ce_uf_find -> [1, root] or [0, "index out of range"].
+public func ce_uf_find(uf, x) {
+    if (x < 0) { return ce_result(0, "index out of range") }
+    if (x >= len(uf)) { return ce_result(0, "index out of range") }
+    let root = x
+    while (uf[root] >= 0) {
+        root = uf[root]
+    }
+    return ce_result(1, root)
+}
+
+// ce_uf_union -> [1, structure, merged] or [0, message, original].
+// merged is 1 when two different components were joined, 0 otherwise.
+public func ce_uf_union(uf, a, b) {
+    let fa = ce_uf_find(uf, a)
+    if (ce_ok(fa) == 0) { return ce_result3(0, ce_value(fa), uf) }
+    let fb = ce_uf_find(uf, b)
+    if (ce_ok(fb) == 0) { return ce_result3(0, ce_value(fb), uf) }
+    let ra = ce_value(fa)
+    let rb = ce_value(fb)
+    if (ra == rb) { return ce_result3(1, uf, 0) }
+    let out = uf
+    let size_a = 0 - out[ra]
+    let size_b = 0 - out[rb]
+    if (size_a < size_b) {
+        out[rb] = ra
+        out[ra] = out[ra] - size_b
+    } else {
+        out[ra] = rb
+        out[rb] = out[rb] - size_a
+    }
+    return ce_result3(1, out, 1)
+}
+
+// ce_uf_connected -> [1, 1|0] or [0, "index out of range"].
+public func ce_uf_connected(uf, a, b) {
+    let fa = ce_uf_find(uf, a)
+    if (ce_ok(fa) == 0) { return ce_result(0, ce_value(fa)) }
+    let fb = ce_uf_find(uf, b)
+    if (ce_ok(fb) == 0) { return ce_result(0, ce_value(fb)) }
+    if (ce_value(fa) == ce_value(fb)) { return ce_result(1, 1) }
+    return ce_result(1, 0)
+}
+
+// ---------------------------------------------------------------------------
+// Directed graph - representation: [vertexCount, adjacency0, ..., adjacencyN]
+// ---------------------------------------------------------------------------
+
+// ce_graph_new(n) -> [1, graph] or [0, "negative vertex count"].
+public func ce_graph_new(n) {
+    if (n < 0) { return ce_result(0, "negative vertex count") }
+    let g = []
+    g = push(g, n)
+    let i = 0
+    while (i < n) {
+        g = push(g, [])
+        i = i + 1
+    }
+    return ce_result(1, g)
+}
+
+public func ce_graph_size(graph) {
+    return graph[0]
+}
+
+func ce_graph_check(graph, v) {
+    if (v < 0) { return 0 }
+    if (v >= graph[0]) { return 0 }
+    return 1
+}
+
+func ce_graph_has_neighbor(adj, v) {
+    let i = 0
+    while (i < len(adj)) {
+        if (adj[i] == v) { return 1 }
+        i = i + 1
+    }
+    return 0
+}
+
+// ce_graph_add_edge adds a directed edge u -> v.
+public func ce_graph_add_edge(graph, u, v) {
+    if (ce_graph_check(graph, u) == 0) { return ce_result(0, "vertex out of range") }
+    if (ce_graph_check(graph, v) == 0) { return ce_result(0, "vertex out of range") }
+    let out = graph
+    let adj = out[u + 1]
+    if (ce_graph_has_neighbor(adj, v) == 0) {
+        adj = push(adj, v)
+        out[u + 1] = adj
+    }
+    return ce_result(1, out)
+}
+
+// ce_graph_add_undirected adds edges u -> v and v -> u.
+public func ce_graph_add_undirected(graph, u, v) {
+    let first = ce_graph_add_edge(graph, u, v)
+    if (ce_ok(first) == 0) { return first }
+    let second = ce_graph_add_edge(ce_value(first), v, u)
+    if (ce_ok(second) == 0) { return second }
+    return ce_result(1, ce_value(second))
+}
+
+// ce_graph_neighbors -> [1, adjacency] or [0, "vertex out of range"].
+public func ce_graph_neighbors(graph, v) {
+    if (ce_graph_check(graph, v) == 0) { return ce_result(0, "vertex out of range") }
+    return ce_result(1, graph[v + 1])
+}
+
+// ce_graph_has_edge -> [1, 1|0] or [0, "vertex out of range"].
+public func ce_graph_has_edge(graph, u, v) {
+    if (ce_graph_check(graph, u) == 0) { return ce_result(0, "vertex out of range") }
+    if (ce_graph_check(graph, v) == 0) { return ce_result(0, "vertex out of range") }
+    return ce_result(1, ce_graph_has_neighbor(graph[u + 1], v))
+}
+
+func ce_graph_zero_flags(n) {
+    let flags = []
+    let i = 0
+    while (i < n) {
+        flags = push(flags, 0)
+        i = i + 1
+    }
+    return flags
+}
+
+// ce_graph_bfs -> [1, visit order] or [0, "vertex out of range"].
+public func ce_graph_bfs(graph, start) {
+    if (ce_graph_check(graph, start) == 0) { return ce_result(0, "vertex out of range") }
+    let n = graph[0]
+    let seen = ce_graph_zero_flags(n)
+    let queue = []
+    let order = []
+    let head = 0
+    queue = push(queue, start)
+    seen[start] = 1
+    while (head < len(queue)) {
+        let v = queue[head]
+        order = push(order, v)
+        let adj = graph[v + 1]
+        let i = 0
+        while (i < len(adj)) {
+            let w = adj[i]
+            if (seen[w] == 0) {
+                seen[w] = 1
+                queue = push(queue, w)
+            }
+            i = i + 1
+        }
+        head = head + 1
+    }
+    return ce_result(1, order)
+}
+
+// ce_graph_dfs -> [1, visit order] or [0, "vertex out of range"].
+// Uses an explicit stack; no recursion and no host runtime dependency.
+public func ce_graph_dfs(graph, start) {
+    if (ce_graph_check(graph, start) == 0) { return ce_result(0, "vertex out of range") }
+    let n = graph[0]
+    let seen = ce_graph_zero_flags(n)
+    let stack = []
+    let order = []
+    stack = push(stack, start)
+    while (len(stack) > 0) {
+        let top = len(stack) - 1
+        let v = stack[top]
+        let shortened = []
+        let i = 0
+        while (i < top) {
+            shortened = push(shortened, stack[i])
+            i = i + 1
+        }
+        stack = shortened
+        if (seen[v] == 0) {
+            seen[v] = 1
+            order = push(order, v)
+            let adj = graph[v + 1]
+            let j = len(adj) - 1
+            while (j >= 0) {
+                let w = adj[j]
+                if (seen[w] == 0) { stack = push(stack, w) }
+                j = j - 1
+            }
+        }
+    }
+    return ce_result(1, order)
+}
+
+// ce_graph_topological_sort -> [1, order] or [0, "cycle detected"].
+public func ce_graph_topological_sort(graph) {
+    let n = graph[0]
+    let indegree = ce_graph_zero_flags(n)
+    let u = 0
+    while (u < n) {
+        let adj = graph[u + 1]
+        let i = 0
+        while (i < len(adj)) {
+            indegree[adj[i]] = indegree[adj[i]] + 1
+            i = i + 1
+        }
+        u = u + 1
+    }
+    let queue = []
+    let order = []
+    let head = 0
+    u = 0
+    while (u < n) {
+        if (indegree[u] == 0) { queue = push(queue, u) }
+        u = u + 1
+    }
+    while (head < len(queue)) {
+        let v = queue[head]
+        order = push(order, v)
+        let adj = graph[v + 1]
+        let i = 0
+        while (i < len(adj)) {
+            let w = adj[i]
+            indegree[w] = indegree[w] - 1
+            if (indegree[w] == 0) { queue = push(queue, w) }
+            i = i + 1
+        }
+        head = head + 1
+    }
+    if (len(order) != n) { return ce_result(0, "cycle detected") }
+    return ce_result(1, order)
+}
+
+// ---------------------------------------------------------------------------
+// Interval map - flat triples [lo, hi, value, ...] sorted by lo
+// Values are strings; overlapping or adjacent inserts merge and overwrite.
+// ---------------------------------------------------------------------------
+
+public func ce_interval_new() {
+    return []
+}
+
+public func ce_interval_count(map) {
+    return len(map) / 3
+}
+
+func ce_interval_append(out, lo, hi, value) {
+    out = push(out, lo)
+    out = push(out, hi)
+    out = push(out, value)
+    return out
+}
+
+// ce_interval_set merges overlapping/adjacent intervals and inserts value.
+// -> [1, new map] or [0, "invalid interval"].
+public func ce_interval_set(map, lo, hi, value) {
+    if (lo > hi) { return ce_result(0, "invalid interval") }
+    let n = ce_interval_count(map)
+    let retained = []
+    let new_lo = lo
+    let new_hi = hi
+    let i = 0
+    while (i < n) {
+        let old_lo = map[i * 3]
+        let old_hi = map[i * 3 + 1]
+        let overlaps = 0
+        if (old_hi + 1 >= lo) {
+            if (hi + 1 >= old_lo) { overlaps = 1 }
+        }
+        if (overlaps == 1) {
+            if (old_lo < new_lo) { new_lo = old_lo }
+            if (old_hi > new_hi) { new_hi = old_hi }
+        } else {
+            retained = ce_interval_append(retained, old_lo, old_hi, map[i * 3 + 2])
+        }
+        i = i + 1
+    }
+    let out = []
+    let inserted = 0
+    let j = 0
+    while (j < ce_interval_count(retained)) {
+        let old_lo = retained[j * 3]
+        if (inserted == 0) {
+            if (new_lo < old_lo) {
+                out = ce_interval_append(out, new_lo, new_hi, value)
+                inserted = 1
+            }
+        }
+        out = ce_interval_append(out, old_lo, retained[j * 3 + 1], retained[j * 3 + 2])
+        j = j + 1
+    }
+    if (inserted == 0) {
+        out = ce_interval_append(out, new_lo, new_hi, value)
+    }
+    return ce_result(1, out)
+}
+
+// ce_interval_get -> [1, value, found] where found is 1 or 0.
+public func ce_interval_get(map, point) {
+    let n = ce_interval_count(map)
+    let i = 0
+    while (i < n) {
+        if (map[i * 3] <= point) {
+            if (point <= map[i * 3 + 1]) {
+                return ce_result3(1, map[i * 3 + 2], 1)
+            }
+        }
+        i = i + 1
+    }
+    return ce_result3(1, "", 0)
+}
+
+// ce_interval_remove clears [lo, hi], splitting intervals when needed.
+// -> [1, new map] or [0, "invalid interval"].
+public func ce_interval_remove(map, lo, hi) {
+    if (lo > hi) { return ce_result(0, "invalid interval") }
+    let n = ce_interval_count(map)
+    let out = []
+    let i = 0
+    while (i < n) {
+        let old_lo = map[i * 3]
+        let old_hi = map[i * 3 + 1]
+        let value = map[i * 3 + 2]
+        let touches = 0
+        if (old_hi >= lo) {
+            if (old_lo <= hi) { touches = 1 }
+        }
+        if (touches == 0) {
+            out = ce_interval_append(out, old_lo, old_hi, value)
+        } else {
+            if (old_lo < lo) {
+                out = ce_interval_append(out, old_lo, lo - 1, value)
+            }
+            if (old_hi > hi) {
+                out = ce_interval_append(out, hi + 1, old_hi, value)
+            }
+        }
+        i = i + 1
+    }
+    return ce_result(1, out)
+}
+
+// ce_interval_values returns the stored values in ascending interval order.
+public func ce_interval_values(map) {
+    let values = []
+    let i = 0
+    while (i < ce_interval_count(map)) {
+        values = push(values, map[i * 3 + 2])
+        i = i + 1
+    }
+    return values
+}
+
+// ce_interval_describe renders the map as "[lo-hi:value]..." for examples.
+public func ce_interval_describe(map) {
+    let text = ""
+    let i = 0
+    while (i < ce_interval_count(map)) {
+        text = text + "[" + str(map[i * 3]) + "-" + str(map[i * 3 + 1])
+        text = text + ":" + map[i * 3 + 2] + "]"
+        i = i + 1
+    }
+    return text
+}

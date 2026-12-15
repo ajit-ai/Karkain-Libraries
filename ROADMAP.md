@@ -67,6 +67,12 @@ Boundaries:
 3. repeat for `karkain-csv`, reusing the verified conventions;
 4. run a cross-library consistency check (versions, links, status labels).
 
+**Current status (Phase 02):** item 1 is resolved by
+[ADR-0007](docs/decisions/0007-no-package-manifest-for-first-implementation.md);
+`karkain-collections-extra` is implemented and **Verified** on Karkain v1.2.0.
+`karkain-csv` is not yet started. Only the authorized `karkain-collections-extra`
+directory exists.
+
 **Exit criterion:** both libraries reach at least **Draft**, preferably
 **Verified** on a named compiler baseline; no other library directory exists.
 
