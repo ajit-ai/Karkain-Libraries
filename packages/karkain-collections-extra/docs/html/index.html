@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>karkain-collections-extra 0.1.0</title>
+  <style>
+    body { font-family: system-ui, sans-serif; line-height: 1.6; margin: 2rem auto; max-width: 48rem; padding: 0 1rem; }
+    header, section, footer { margin-bottom: 1.5rem; }
+    h1 { font-size: 1.9rem; }
+    h2 { font-size: 1.3rem; }
+    code { background: #f2f2f2; padding: 0.1rem 0.3rem; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ccc; padding: 0.4rem; text-align: left; }
+    pre { background: #f7f7f7; padding: 0.8rem; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>karkain-collections-extra 0.1.0</h1>
+    <p>Advanced collection structures implemented natively in Karkain .kark.</p>
+    <nav aria-label="Package documentation">
+      <a href="../../README.md">README</a>
+      <a href="../../COMPATIBILITY.md">Compatibility</a>
+      <a href="../../VERIFICATION.md">Verification</a>
+      <a href="../source/api.rst">RST API reference</a>
+    </nav>
+  </header>
+
+  <main>
+    <section>
+      <h2>Status</h2>
+      <p>
+        <strong>Verified</strong> on Karkain Compiler v1.2.0: 45 native API tests
+        pass on the Go engine; module check, four tests and one example also pass
+        on the <code>kcc</code> engine. Not Stable or GA-certified.
+      </p>
+    </section>
+
+    <section>
+      <h2>What is included</h2>
+      <table>
+        <thead><tr><th>Component</th><th>Representative API</th></tr></thead>
+        <tbody>
+          <tr><td>Binary min-heap</td><td><code>ce_heap_push</code>, <code>ce_heap_pop</code>, <code>ce_heap_to_sorted</code></td></tr>
+          <tr><td>Union-find</td><td><code>ce_uf_union</code>, <code>ce_uf_connected</code>, <code>ce_uf_count</code></td></tr>
+          <tr><td>Directed graph</td><td><code>ce_graph_bfs</code>, <code>ce_graph_dfs</code>, <code>ce_graph_topological_sort</code></td></tr>
+          <tr><td>Interval map</td><td><code>ce_interval_set</code>, <code>ce_interval_get</code>, <code>ce_interval_remove</code></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Result convention</h2>
+      <pre><code>[1, value]        success
+[0, message]      failure
+[1, value, extra] success with a second value</code></pre>
+      <p>
+        Call <code>ce_ok</code> before reading <code>ce_value</code>. Arrays have
+        value semantics, so callers capture the structure returned by mutators.
+      </p>
+    </section>
+
+    <section>
+      <h2>Example</h2>
+      <pre><code>import collections_extra
+
+func main() {
+    let heap = ce_heap_push(ce_heap_new(), 2)
+    heap = ce_heap_push(heap, 1)
+    println(str(ce_value(ce_heap_pop(heap))))  // 1
+}</code></pre>
+    </section>
+  </main>
+
+  <footer>
+    <p>Dependency-free HTML documentation; see the RST API reference for full signatures.</p>
+  </footer>
+</body>
+</html>

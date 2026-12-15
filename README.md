@@ -108,6 +108,15 @@ The rationale and unresolved decisions are in
 [PACKAGE_STANDARD.md](PACKAGE_STANDARD.md) and
 [docs/decisions/](docs/decisions/README.md).
 
+## Implemented libraries
+
+- [`karkain-collections-extra`](packages/karkain-collections-extra/README.md)
+  `0.1.0` — binary min-heap, union-find, directed graph BFS/DFS/topological
+  sort and interval map, implemented in `.kark`. **Verified** on Karkain v1.2.0
+  with 45 native tests and three executable examples; not Stable/GA-certified.
+
+No other library has been implemented.
+
 ## Documentation map
 
 - [ROADMAP.md](ROADMAP.md) — phased development order and smallest first set.

@@ -112,10 +112,12 @@ Therefore:
   Standard Library module, another library, an SDK or a framework, and must
   document any overlap check against [`LIBRARY_CATALOG.md`](LIBRARY_CATALOG.md).
 
-**Unresolved (ADR-0005):** whether each package may ship a `karkain.toml` as its
-manifest, and whether the monorepo needs an aggregator manifest or workspace
-file, depends on stable package-manager support. Decide this in the first
-implementation PR, not before.
+**Resolved for the first implementation by
+[ADR-0007](docs/decisions/0007-no-package-manifest-for-first-implementation.md):**
+no `karkain.toml`, lockfile or aggregator manifest is added to the first library.
+Dependencies are declared in package `README.md` and `COMPATIBILITY.md`. Revisit
+when package-manager support is stable or a real external dependency appears.
+The compiler-baseline and distribution decisions remain open.
 
 ## 5. Testing
 
@@ -189,8 +191,8 @@ See [ADR-0006](docs/decisions/0006-documentation-formats.md).
 
 | Decision | Status | Owner / trigger |
 |---|---|---|
-| Manifest format and whether to commit `karkain.toml` per package | Unresolved | First implementation PR, after checking current compiler tooling |
-| Workspace/aggregator manifest for the monorepo | Unresolved | Same as above |
+| Manifest format and whether to commit `karkain.toml` per package | Closed for first implementation by ADR-0007: No | Reopen only when tooling is stable or a real external dependency appears |
+| Workspace/aggregator manifest for the monorepo | Closed for first implementation by ADR-0007: No | Same as above |
 | Minimum compiler baseline for libraries (`v1.2.x` vs `v1.3.0 GA`) | Unresolved | Owner decision when v1.3.0 GA is released |
 | Public registry / distribution channel | Unresolved | Requires an operated registry; none exists today |
 | Whether any library may use a non-`.kark` implementation | Closed by default: No | Exception requires an ADR |
